@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#101826">
+<title>IAT — Test de Asociación Implícita</title>
+<style>
+:root{
+  --void:#101826;
+  --panel:#17212f;
+  --panel2:#1e2b3c;
+  --line:#2b3a4f;
+  --paper:#e8ecf2;
+  --muted:#8095ad;
+  --left:#6ec6ff;
+  --right:#ffa552;
+  --alarm:#ff5470;
+  --good:#7ee2a8;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --serif:Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--void);
+  color:var(--paper);
+  font-family:var(--sans);
+  display:flex;align-items:center;justify-content:center;
+  padding:20px max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-bottom));
+  -webkit-tap-highlight-color:transparent;
+  overflow-x:hidden;
+  overscroll-behavior:none;
+  touch-action:manipulation;
+}
+body.testing{align-items:stretch;padding-top:max(14px,env(safe-area-inset-top))}
+.wrap{width:100%;max-width:880px}
+.screen{display:none}
+.screen.on{display:block}
+
+/* ---------- tipografía ---------- */
+h1{font-family:var(--serif);font-weight:400;font-size:2.2rem;letter-spacing:-.01em;line-height:1.1}
+h2{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin-bottom:.6rem}
+.eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:.9rem}
+p{line-height:1.6;color:#c3cedd}
+.small{font-size:.85rem;color:var(--muted);line-height:1.55}
+
+/* ---------- inicio ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px}
+.card + .card{margin-top:14px}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opt{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer;transition:border-color .15s,transform .15s}
+.opt:hover{border-color:var(--left)}
+.opt[aria-checked="true"]{border-color:var(--left);box-shadow:inset 0 0 0 1px var(--left)}
+.opt .dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--muted);margin-top:5px;flex:0 0 auto}
+.opt[aria-checked="true"] .dot{border-color:var(--left);background:var(--left)}
+.opt b{display:block;font-weight:600;font-size:.98rem}
+.opt span{font-size:.82rem;color:var(--muted)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:18px}
+input[type=text]{background:var(--void);border:1px solid var(--line);color:var(--paper);padding:11px 14px;border-radius:9px;font-family:var(--mono);font-size:.9rem;flex:1;min-width:180px}
+input[type=text]:focus{outline:2px solid var(--left);outline-offset:1px}
+button{font-family:var(--sans);font-size:.95rem;font-weight:600;padding:12px 22px;border-radius:9px;border:1px solid transparent;cursor:pointer;transition:filter .15s}
+button:hover{filter:brightness(1.12)}
+button:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
+.btn-main{background:var(--left);color:#0b1420}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--paper)}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-family:var(--mono);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+details p{margin-top:10px;font-size:.88rem}
+
+/* ---------- instrucciones ---------- */
+.pairing{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;margin:22px 0}
+.side{border:1px solid var(--line);border-radius:12px;padding:18px;text-align:center;background:var(--panel2)}
+.side.l{border-color:var(--left)}
+.side.r{border-color:var(--right)}
+.key{font-family:var(--mono);font-size:.72rem;letter-spacing:.18em;color:var(--muted);margin-bottom:8px}
+.side.l .key{color:var(--left)} .side.r .key{color:var(--right)}
+.cat{font-weight:700;font-size:1.05rem;text-transform:uppercase;letter-spacing:.04em}
+.cat.attr{font-family:var(--serif);font-style:italic;font-weight:400;text-transform:none;letter-spacing:0}
+.plus{font-family:var(--mono);color:var(--muted);font-size:.75rem;margin:6px 0}
+.vs{font-family:var(--mono);color:var(--muted);font-size:.75rem}
+
+/* ---------- ensayo ---------- */
+#trial.on{display:flex;flex-direction:column;min-height:calc(100dvh - 44px)}
+.hud{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hudside{flex:0 0 auto;max-width:40%}
+.hudside .cat{font-size:.95rem}
+.hudside.r{text-align:right}
+.ticks{height:3px;background:var(--line);border-radius:2px;margin:22px 0 0;overflow:hidden}
+.ticks i{display:block;height:100%;background:var(--muted);width:0;transition:width .12s linear}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:32vh}
+.stim{font-size:clamp(2rem,7vw,3.6rem);font-weight:800;letter-spacing:-.02em;text-transform:uppercase;text-align:center;animation:pop .09s ease-out}
+.stim.attr{font-family:var(--serif);font-style:italic;font-weight:400;text-transform:none;letter-spacing:0;color:#dfe6ef}
+@keyframes pop{from{opacity:0}to{opacity:1}}
+.x{color:var(--alarm);font-size:2.4rem;font-weight:800;height:2.6rem}
+.hint{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;color:var(--muted);text-align:center;text-transform:uppercase}
+.taps{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.tap{padding:26px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-family:var(--mono);font-size:.78rem;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;touch-action:manipulation}
+.tap.l{border-color:var(--left);color:var(--left)}
+.tap.r{border-color:var(--right);color:var(--right)}
+.tap:active{filter:brightness(1.6)}
+@media (hover:none){
+  #t-hint{display:none}
+  .tap{padding:30px 12px;font-size:.9rem}
+  .tap.l::after{content:" ◀"} .tap.r::after{content:" ▶"}
+}
+@media (hover:hover){ .tap{opacity:.55} }
+
+/* ---------- resultados ---------- */
+.gauge{margin:6px 0 22px}
+.dnum{font-family:var(--mono);font-size:3.4rem;font-weight:600;letter-spacing:-.02em}
+.verdict{font-family:var(--serif);font-size:1.25rem;line-height:1.45;margin-top:6px}
+.ladder{display:grid;gap:9px;margin-top:8px}
+.bar{display:grid;grid-template-columns:150px 1fr 68px;gap:12px;align-items:center;font-size:.82rem}
+.bar .lab{font-family:var(--mono);font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.bar .track{height:16px;background:var(--panel2);border-radius:3px;overflow:hidden}
+.bar .fill{height:100%;border-radius:3px;width:0;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.bar .ms{font-family:var(--mono);text-align:right;color:var(--muted)}
+.warn{border-left:3px solid var(--alarm);padding:12px 14px;background:rgba(255,84,112,.08);border-radius:0 8px 8px 0;font-size:.88rem;margin-top:16px}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:.85rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:400}
+td.num{font-family:var(--mono);text-align:right}
+@media (max-width:620px){
+  .pairing{grid-template-columns:1fr;gap:10px}
+  .vs{text-align:center}
+  .bar{grid-template-columns:96px 1fr 56px}
+  .dnum{font-size:2.6rem}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ══════════ INICIO ══════════ -->
+<section id="start" class="screen on">
+  <div class="card">
+    <div class="eyebrow">Instrumento de cronometría · IAT</div>
+    <h1>Test de Asociación Implícita</h1>
+    <p style="margin-top:12px">Mide cuántos milisegundos tardas en clasificar palabras cuando dos categorías comparten la misma tecla. Si una combinación te resulta más “natural”, respondes más rápido. Esa diferencia de tiempo es todo el test.</p>
+
+    <div class="eyebrow" style="margin-top:26px">Elige el tema</div>
+    <div class="opts" id="topics" role="radiogroup"></div>
+
+    <div class="eyebrow" style="margin-top:26px">Duración</div>
+    <div class="opts" id="lengths" role="radiogroup"></div>
+
+    <div class="row">
+      <input type="text" id="pid" placeholder="Nombre o código del participante (opcional)">
+      <button class="btn-main" id="go">Comenzar</button>
+    </div>
+
+    <details>
+      <summary>Notas para quien facilita el taller</summary>
+      <p><b>Cómo funciona.</b> Son 7 bloques. Dos de práctica simple, luego cuatro combinados donde una tecla agrupa dos categorías a la vez, y uno de reaprendizaje al medio. El puntaje <i>D</i> compara tus tiempos entre las dos combinaciones.</p>
+      <p><b>Qué NO es.</b> El IAT no diagnostica personas. Su fiabilidad test-retest ronda 0,5 y su capacidad de predecir el comportamiento individual es débil. Sirve como <i>disparador de conversación</i> sobre automatismos, no como etiqueta. Dilo explícitamente antes de que alguien vea su resultado.</p>
+      <p><b>Sugerencia.</b> Parte con el tema Flores / Insectos: nadie se pone a la defensiva y el grupo entiende el método. Recién ahí pasa a un tema con carga social.</p>
+      <p><b>Teclas.</b> E = izquierda, I = derecha. En celular o pantalla táctil, toca los botones inferiores.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ══════════ INSTRUCCIONES ══════════ -->
+<section id="brief" class="screen">
+  <div class="card">
+    <div class="eyebrow" id="b-eyebrow">Bloque 1 de 7</div>
+    <h2 id="b-title"></h2>
+    <p id="b-text" class="small"></p>
+    <div class="pairing" id="b-pairing"></div>
+    <p class="small">Responde lo más rápido que puedas sin dejar de acertar. Si te equivocas aparece una <b style="color:var(--alarm)">✗</b> y debes pulsar la tecla correcta para avanzar.</p>
+    <div class="row">
+      <button class="btn-main" id="b-go">Empezar bloque · barra espaciadora</button>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════ ENSAYO ══════════ -->
+<section id="trial" class="screen">
+  <div class="hud">
+    <div class="hudside l" id="t-left"></div>
+    <div class="hudside r" id="t-right"></div>
+  </div>
+  <div class="ticks"><i id="t-prog"></i></div>
+  <div class="stage">
+    <div class="stim" id="t-stim">—</div>
+    <div class="x" id="t-x"></div>
+  </div>
+  <div class="hint" id="t-hint">E — izquierda &nbsp;·&nbsp; I — derecha</div>
+  <div class="taps">
+    <button class="tap l" id="t-tapl">E · izquierda</button>
+    <button class="tap r" id="t-tapr">I · derecha</button>
+  </div>
+</section>
+
+<!-- ══════════ RESULTADOS ══════════ -->
+<section id="results" class="screen">
+  <div class="card">
+    <div class="eyebrow">Resultado · puntaje D</div>
+    <div class="gauge">
+      <svg viewBox="0 0 700 120" width="100%" role="img" aria-label="Escala del puntaje D">
+        <line x1="30" y1="82" x2="670" y2="82" stroke="#2b3a4f" stroke-width="2"/>
+        <g font-family="ui-monospace,monospace" font-size="11" fill="#8095ad" text-anchor="middle">
+          <line x1="30"  y1="74" x2="30"  y2="90" stroke="#2b3a4f" stroke-width="2"/><text x="30"  y="108">−1,0</text>
+          <line x1="190" y1="76" x2="190" y2="88" stroke="#2b3a4f" stroke-width="1"/><text x="190" y="108">−0,5</text>
+          <line x1="350" y1="70" x2="350" y2="94" stroke="#8095ad" stroke-width="2"/><text x="350" y="108">0</text>
+          <line x1="510" y1="76" x2="510" y2="88" stroke="#2b3a4f" stroke-width="1"/><text x="510" y="108">+0,5</text>
+          <line x1="670" y1="74" x2="670" y2="90" stroke="#2b3a4f" stroke-width="2"/><text x="670" y="108">+1,0</text>
+        </g>
+        <g id="needle" transform="translate(350,0)" style="transition:transform 1s cubic-bezier(.2,.8,.2,1)">
+          <polygon points="0,66 -7,50 7,50" fill="#e8ecf2"/>
+          <line x1="0" y1="50" x2="0" y2="20" stroke="#e8ecf2" stroke-width="2"/>
+        </g>
+      </svg>
+    </div>
+    <div class="dnum" id="r-d">—</div>
+    <div class="verdict" id="r-verdict"></div>
+    <div id="r-warn"></div>
+  </div>
+
+  <div class="card">
+    <div class="eyebrow">Latencia media por bloque combinado</div>
+    <div class="ladder" id="r-ladder"></div>
+    <p class="small" style="margin-top:16px" id="r-meta"></p>
+  </div>
+
+  <div class="card" id="r-groupcard" style="display:none">
+    <div class="eyebrow">Resultados del grupo (esta sesión)</div>
+    <table id="r-group"></table>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-top:0">
+      <button class="btn-main" id="r-again">Otro participante</button>
+      <button class="btn-ghost" id="r-copy">Copiar mi resultado</button>
+      <button class="btn-ghost" id="r-csv">Descargar datos (CSV)</button>
+    </div>
+    <p class="small" style="margin-top:16px">Un puntaje D alto significa que fuiste más lento en una de las dos combinaciones. Eso refleja una asociación aprendida y automática, no una creencia consciente ni una predicción de tu conducta. Trátalo como material para conversar, no como veredicto.</p>
+  </div>
+</section>
+
+</div>
+
+<script>
+/* ═══════════ CONFIGURACIÓN: edita aquí para crear tus propios temas ═══════════ */
+const TOPICS = [
+  {
+    id: "flores",
+    nombre: "Flores / Insectos",
+    desc: "El clásico neutro. Ideal para demostrar el método sin que nadie se ponga a la defensiva.",
+    A: { name:"Flores",   items:["Rosa","Tulipán","Margarita","Orquídea","Jazmín","Lirio","Girasol","Clavel"] },
+    B: { name:"Insectos", items:["Mosca","Cucaracha","Mosquito","Avispa","Polilla","Pulga","Garrapata","Termita"] },
+    P: { name:"Agradable",    items:["alegría","amor","paz","risa","cariño","amistad","placer","felicidad"] },
+    N: { name:"Desagradable", items:["odio","dolor","veneno","asco","miseria","tragedia","miedo","podrido"] }
+  },
+  {
+    id: "genero",
+    nombre: "Género / Ciencias–Humanidades",
+    desc: "El estereotipo más citado en educación. Buen puente hacia la conversación real.",
+    A: { name:"Hombre", items:["Juan","Pedro","Diego","Andrés","padre","hijo","él","varón"] },
+    B: { name:"Mujer",  items:["María","Carmen","Sofía","Valentina","madre","hija","ella","dama"] },
+    P: { name:"Ciencias",    items:["física","química","álgebra","ingeniería","astronomía","cálculo","laboratorio","biología"] },
+    N: { name:"Humanidades", items:["literatura","historia","filosofía","poesía","arte","música","teatro","idiomas"] }
+  },
+  {
+    id: "edad",
+    nombre: "Edad / Competencia",
+    desc: "Útil en talleres de equipos y liderazgo, donde el edadismo suele ser invisible.",
+    A: { name:"Joven", items:["Juvenil","Nuevo","Recién","Novato","Fresco","Estudiante","Principiante","Veinteañero"] },
+    B: { name:"Mayor", items:["Anciano","Veterano","Jubilado","Sesentón","Abuelo","Antiguo","Canoso","Añoso"] },
+    P: { name:"capaz",   items:["ágil","hábil","brillante","productivo","adaptable","rápido","creativo","enérgico"] },
+    N: { name:"incapaz", items:["lento","torpe","rígido","obsoleto","frágil","confundido","pasivo","cansado"] }
+  }
+];
+const LENGTHS = [
+  { id:"express", nombre:"Aula · ~3 min",     desc:"92 ensayos. Pensado para que un curso entero lo haga en un bloque.", n:[10,10,12,18,12,12,18] },
+  { id:"taller",  nombre:"Taller · ~4 min",   desc:"120 ensayos. Más estable, aún cómodo en vivo.",                      n:[12,12,16,24,16,16,24] },
+  { id:"completo",nombre:"Estándar · ~8 min", desc:"200 ensayos, el protocolo clásico de Greenwald.",                    n:[20,20,20,40,40,20,40] }
+];
+const ITI = 250;           // pausa entre ensayos (ms)
+const KEY_L = "e", KEY_R = "i";
+/* ═════════════════════════════════════════════════════════════════════════════ */
+
+const $ = s => document.querySelector(s);
+const show = id => document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+const shuffle = a => { for (let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];} return a; };
+const mean = a => a.reduce((x,y)=>x+y,0)/a.length;
+const sd = a => { const m=mean(a); return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1)); };
+
+let topic = TOPICS[0], len = LENGTHS[0];
+let blocks = [], bi = 0, ti = 0, t0 = 0, locked = true, errThis = false;
+const group = [];
+
+/* ---------- pantalla de inicio ---------- */
+function renderPicker(el, list, cur, set){
+  el.innerHTML = "";
+  list.forEach(o => {
+    const d = document.createElement("div");
+    d.className = "opt"; d.setAttribute("role","radio");
+    d.setAttribute("aria-checked", o.id === cur().id);
+    d.innerHTML = `<div class="dot"></div><div><b>${o.nombre}</b><span>${o.desc}</span></div>`;
+    d.onclick = () => { set(o); renderPicker(el, list, cur, set); };
+    el.appendChild(d);
+  });
+}
+renderPicker($("#topics"),  TOPICS,  ()=>topic, o=>topic=o);
+renderPicker($("#lengths"), LENGTHS, ()=>len,   o=>len=o);
+$("#go").onclick = build;
+
+/* ---------- preselección desde la URL: ?tema=genero&dur=express&fijo=1 ---------- */
+const qs = new URLSearchParams(location.search);
+topic = TOPICS.find(t => t.id === qs.get("tema")) || topic;
+len   = LENGTHS.find(l => l.id === qs.get("dur")) || len;
+renderPicker($("#topics"),  TOPICS,  ()=>topic, o=>topic=o);
+renderPicker($("#lengths"), LENGTHS, ()=>len,   o=>len=o);
+if (qs.get("fijo") === "1"){                       // esconde los selectores: todos hacen el mismo test
+  document.querySelectorAll("#topics, #lengths").forEach(e => e.previousElementSibling.remove());
+  document.querySelectorAll("#topics, #lengths").forEach(e => e.remove());
+  $("#go").textContent = `Comenzar · ${topic.nombre}`;
+}
+
+/* ---------- teclado vs. dedo ---------- */
+const touch = matchMedia("(hover:none)").matches;
+if (touch){ $("#t-tapl").textContent = "Izquierda"; $("#t-tapr").textContent = "Derecha"; }
+
+/* ---------- la pantalla no se apaga a mitad del test ---------- */
+let wake = null;
+async function keepAwake(){
+  try { if ("wakeLock" in navigator && !wake) wake = await navigator.wakeLock.request("screen"); } catch(e){}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") wake = null, keepAwake(); });
+
+/* ---------- construcción de los 7 bloques ---------- */
+function build(){
+  // contrabalanceo: qué categoría-objetivo parte a la izquierda y de qué lado van los atributos
+  const firstL  = Math.random() < .5 ? "A" : "B";
+  const secondL = firstL === "A" ? "B" : "A";
+  const attrL   = Math.random() < .5 ? "P" : "N";
+  const attrR   = attrL === "P" ? "N" : "P";
+  const decks   = {};
+  const draw = c => {
+    if (!decks[c] || !decks[c].length) decks[c] = shuffle(topic[c].items.slice());
+    return decks[c].pop();
+  };
+  const trials = (n, active) => {
+    const out = [];
+    while (out.length < n) for (const a of shuffle(active.slice())) {
+      if (out.length >= n) break;
+      out.push({ cat:a.c, side:a.s, word:draw(a.c), attr:(a.c==="P"||a.c==="N") });
+    }
+    return out;
+  };
+  // compat = la categoría A comparte tecla con el atributo P
+  const isCompat = tl => (tl === "A") === (attrL === "P");
+  const cfg = [
+    { type:"target",   L:[firstL],        R:[firstL==="A"?"B":"A"] },
+    { type:"attr",     L:[attrL],         R:[attrR] },
+    { type:"combined", L:[firstL,attrL],  R:[firstL==="A"?"B":"A", attrR], practice:true,  compat:isCompat(firstL) },
+    { type:"combined", L:[firstL,attrL],  R:[firstL==="A"?"B":"A", attrR], practice:false, compat:isCompat(firstL) },
+    { type:"target",   L:[secondL],       R:[firstL],  reverse:true },
+    { type:"combined", L:[secondL,attrL], R:[firstL, attrR], practice:true,  compat:isCompat(secondL) },
+    { type:"combined", L:[secondL,attrL], R:[firstL, attrR], practice:false, compat:isCompat(secondL) }
+  ];
+  blocks = cfg.map((c,i) => ({
+    ...c, n: len.n[i],
+    trials: trials(len.n[i], [...c.L.map(x=>({c:x,s:"L"})), ...c.R.map(x=>({c:x,s:"R"}))]),
+    data: []
+  }));
+  bi = 0; brief();
+}
+
+/* ---------- instrucciones del bloque ---------- */
+const catBox = (side, cats) => {
+  const inner = cats.map(c =>
+    `<div class="cat ${(c==="P"||c==="N")?"attr":""}">${topic[c].name}</div>`
+  ).join('<div class="plus">o</div>');
+  return `<div class="side ${side==="L"?"l":"r"}">
+    <div class="key">${side==="L"?"tecla E · izquierda":"tecla I · derecha"}</div>${inner}</div>`;
+};
+function brief(){
+  const b = blocks[bi];
+  $("#b-eyebrow").textContent = `Bloque ${bi+1} de 7 · ${b.n} ensayos`;
+  const titles = {
+    target:   b.reverse ? "Atención: los lados se invierten" : "Clasifica las categorías",
+    attr:     "Clasifica las palabras",
+    combined: b.practice ? "Ahora las cuatro categorías juntas" : "La misma tarea, para el registro"
+  };
+  const texts = {
+    target: b.reverse
+      ? "Las dos categorías cambiaron de tecla respecto al inicio. Es normal equivocarse aquí: tómate un par de ensayos para reacomodarte."
+      : "Cada palabra pertenece a una de las dos categorías. Envíala a su tecla.",
+    attr: "Mismo juego, pero ahora con palabras que evalúas en lugar de nombrar.",
+    combined: b.practice
+      ? "Cada tecla ahora responde por dos categorías a la vez. Aquí es donde se mide."
+      : "Sin cambios en las teclas. Sigue rápido y preciso."
+  };
+  $("#b-title").textContent = titles[b.type];
+  $("#b-text").textContent  = texts[b.type];
+  $("#b-pairing").innerHTML = catBox("L", b.L) + '<div class="vs">frente a</div>' + catBox("R", b.R);
+  show("brief");
+}
+$("#b-go").onclick = startBlock;
+
+/* ---------- ejecución ---------- */
+function startBlock(){
+  keepAwake();
+  document.body.classList.add("testing");
+  const b = blocks[bi];
+  $("#t-left").innerHTML  = b.L.map(c=>`<div class="cat ${(c==="P"||c==="N")?"attr":""}">${topic[c].name}</div>`).join('<div class="plus">o</div>');
+  $("#t-right").innerHTML = b.R.map(c=>`<div class="cat ${(c==="P"||c==="N")?"attr":""}">${topic[c].name}</div>`).join('<div class="plus">o</div>');
+  ti = 0; show("trial"); next();
+}
+function next(){
+  const b = blocks[bi];
+  if (ti >= b.trials.length){
+    bi++;
+    if (bi >= blocks.length) return finish();
+    return brief();
+  }
+  const t = b.trials[ti];
+  $("#t-prog").style.width = (ti / b.trials.length * 100) + "%";
+  $("#t-x").textContent = "";
+  const s = $("#t-stim");
+  s.textContent = t.word;
+  s.className = "stim" + (t.attr ? " attr" : "");
+  s.style.animation = "none"; void s.offsetWidth; s.style.animation = "";
+  errThis = false; t0 = performance.now(); locked = false;
+}
+function respond(side){
+  if (locked) return;
+  const b = blocks[bi], t = b.trials[ti];
+  if (side !== t.side){ errThis = true; $("#t-x").textContent = "✗"; return; }  // debe corregir para avanzar
+  locked = true;
+  b.data.push({ rt: performance.now() - t0, err: errThis, word: t.word, cat: t.cat });
+  ti++;
+  setTimeout(next, ITI);
+}
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if ($("#trial").classList.contains("on")){
+    if (k === KEY_L) respond("L");
+    if (k === KEY_R) respond("R");
+  } else if ($("#brief").classList.contains("on") && e.code === "Space"){
+    e.preventDefault(); startBlock();
+  }
+});
+// pointerdown, no click: el click en móvil añade decenas de ms de ruido a la latencia
+$("#t-tapl").addEventListener("pointerdown", e => { e.preventDefault(); respond("L"); });
+$("#t-tapr").addEventListener("pointerdown", e => { e.preventDefault(); respond("R"); });
+
+/* ---------- puntaje D (algoritmo mejorado de Greenwald, Nosek & Banaji 2003) ---------- */
+function analyze(){
+  const comb  = blocks.filter(b => b.type === "combined");   // b3, b4, b6, b7
+  const clean = b => b.data.filter(t => t.rt <= 10000);
+  const pairD = pair => {
+    const all = pair.flatMap(clean).map(t => t.rt);
+    const s   = sd(all);
+    const c   = mean(clean(pair.find(b =>  b.compat)).map(t => t.rt));
+    const i   = mean(clean(pair.find(b => !b.compat)).map(t => t.rt));
+    return (i - c) / s;                                       // D>0 ⇒ más lento en la combinación incompatible
+  };
+  const D = (pairD([comb[0], comb[2]]) + pairD([comb[1], comb[3]])) / 2;
+  const allT = comb.flatMap(b => b.data);
+  return {
+    D,
+    fast:   allT.filter(t => t.rt < 300).length / allT.length,
+    errors: allT.filter(t => t.err).length / allT.length,
+    blocks: comb
+  };
+}
+const strength = d => {
+  const a = Math.abs(d);
+  if (a < 0.15) return "Sin preferencia automática detectable";
+  if (a < 0.35) return "Asociación automática leve";
+  if (a < 0.65) return "Asociación automática moderada";
+  return "Asociación automática fuerte";
+};
+function finish(){
+  document.body.classList.remove("testing");
+  if (wake) { wake.release(); wake = null; }
+  const r = analyze();
+  const pos = r.D >= 0;
+  const [x, y] = pos ? [topic.A.name, topic.P.name] : [topic.B.name, topic.P.name];
+  const [w, z] = pos ? [topic.B.name, topic.N.name] : [topic.A.name, topic.N.name];
+
+  $("#r-d").textContent = (r.D >= 0 ? "+" : "−") + Math.abs(r.D).toFixed(2).replace(".", ",");
+  $("#r-verdict").innerHTML = Math.abs(r.D) < 0.15
+    ? `<b>${strength(r.D)}.</b> Clasificaste igual de rápido en ambas combinaciones.`
+    : `<b>${strength(r.D)}</b> entre <b>${x}</b> y <b>${y}</b> (y entre ${w} y ${z}).`;
+  $("#needle").setAttribute("transform",
+    `translate(${350 + Math.max(-1, Math.min(1, r.D)) * 320},0)`);
+
+  const ms = r.blocks.map(b => mean(b.data.filter(t=>t.rt<=10000).map(t=>t.rt)));
+  const max = Math.max(...ms);
+  $("#r-ladder").innerHTML = r.blocks.map((b, i) => {
+    const lab = (b.compat ? `${topic.A.name}+${topic.P.name}` : `${topic.B.name}+${topic.P.name}`)
+              + (b.practice ? " · práctica" : " · registro");
+    return `<div class="bar">
+      <div class="lab">${lab}</div>
+      <div class="track"><div class="fill" style="background:${b.compat?"var(--left)":"var(--right)"}"></div></div>
+      <div class="ms">${Math.round(ms[i])} ms</div></div>`;
+  }).join("");
+  requestAnimationFrame(() => document.querySelectorAll(".fill")
+    .forEach((f, i) => f.style.width = (ms[i] / max * 100) + "%"));
+
+  $("#r-meta").textContent =
+    `Errores: ${(r.errors*100).toFixed(0)} % · Ensayos bajo 300 ms: ${(r.fast*100).toFixed(0)} % · Tema: ${topic.nombre}`;
+  $("#r-warn").innerHTML = r.fast > 0.10
+    ? `<div class="warn"><b>Resultado no válido.</b> Más del 10 % de tus respuestas bajó de 300 ms, más rápido de lo que el cerebro alcanza a leer la palabra. Repite el test sin adelantarte a las teclas.</div>`
+    : (r.errors > 0.30
+      ? `<div class="warn"><b>Precisión baja.</b> Con más de 30 % de errores el puntaje pierde sentido. Baja un poco la velocidad y repite.</div>` : "");
+
+  const id = $("#pid").value.trim() || `P${group.length + 1}`;
+  group.push({ id, D: r.D, topic: topic.nombre, err: r.errors });
+  if (group.length > 1){
+    $("#r-groupcard").style.display = "block";
+    $("#r-group").innerHTML =
+      `<tr><th>Participante</th><th>Tema</th><th style="text-align:right">D</th><th style="text-align:right">Errores</th></tr>` +
+      group.map(g => `<tr><td>${g.id}</td><td>${g.topic}</td>
+        <td class="num">${(g.D>=0?"+":"−") + Math.abs(g.D).toFixed(2).replace(".",",")}</td>
+        <td class="num">${(g.err*100).toFixed(0)} %</td></tr>`).join("") +
+      `<tr><td><b>Media del grupo</b></td><td></td>
+        <td class="num"><b>${(mean(group.map(g=>g.D))>=0?"+":"−") + Math.abs(mean(group.map(g=>g.D))).toFixed(2).replace(".",",")}</b></td><td></td></tr>`;
+  }
+  show("results");
+}
+
+/* ---------- exportar ---------- */
+$("#r-csv").onclick = () => {
+  const rows = [["participante","bloque","tipo","compatible","ensayo","categoria","palabra","rt_ms","error"]];
+  const p = group[group.length-1].id;
+  blocks.forEach((b, i) => b.data.forEach((t, j) =>
+    rows.push([p, i+1, b.type, b.compat ?? "", j+1, topic[t.cat].name, t.word, Math.round(t.rt), t.err ? 1 : 0])));
+  const csv = rows.map(r => r.join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type:"text/csv;charset=utf-8" }));
+  a.download = `iat_${p}_${topic.id}.csv`;
+  a.click();
+};
+$("#r-copy").onclick = async () => {
+  const g = group[group.length-1];
+  const txt = `${g.id} · ${g.topic} · D = ${(g.D>=0?"+":"−") + Math.abs(g.D).toFixed(2).replace(".",",")} · errores ${(g.err*100).toFixed(0)}%`;
+  try { await navigator.clipboard.writeText(txt); $("#r-copy").textContent = "Copiado"; }
+  catch(e){ prompt("Copia esta línea:", txt); }
+};
+$("#r-again").onclick = () => { $("#pid").value = ""; $("#r-copy").textContent = "Copiar mi resultado"; show("start"); };
+</script>
+</body>
+</html>
